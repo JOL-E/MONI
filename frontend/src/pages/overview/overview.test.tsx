@@ -344,7 +344,7 @@ describe('Overview', () => {
     expect(rows[0]).toHaveTextContent('is unreachable (3 polls failed in a row)')
     expect(rows[1]).toHaveTextContent('Warning')
     expect(within(rows[1]!).getByRole('link', { name: 'sau-index' })).toBeInTheDocument()
-    expect(rows[1]).toHaveTextContent('Dateisystem voll (Mount point /var): 81 % (threshold 75 %)')
+    expect(rows[1]).toHaveTextContent('File system full (Mount point /var): 81 % (threshold 75 %)')
     expect(rows[1]).toHaveTextContent('for 2 h')
     expect(section).toHaveTextContent('The other 2 are running normally, 1 of them muted.')
   })
@@ -359,7 +359,7 @@ describe('Overview', () => {
     data()
     await show()
     expect(await screen.findByText(/^4 servers · updated \d+ s ago$/)).toBeInTheDocument()
-    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Pair server' })).toHaveAttribute('href', '/verwaltung/server?koppeln=1')
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Pair server' })).toHaveAttribute('href', '/admin/servers?pair=1')
   })
 
   test('a viewer sees no "Pair server" button', async () => {

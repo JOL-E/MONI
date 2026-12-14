@@ -9,7 +9,7 @@ import { showApp } from '../../test/render'
 import { BASE, problem, server, sessionResponse } from '../../test/server'
 
 const entry = (id: number, extra: Partial<HistoryEntry> = {}): HistoryEntry => ({
-  id, ts: '2026-11-11T09:14:00Z', rule_id: 1, rule_name: 'Dateisystem voll', server_id: 11, server_name: 'sau-index', labels: { mountpoint: '/var' },
+  id, ts: '2026-11-11T09:14:00Z', rule_id: 1, rule_name: 'File system full', server_id: 11, server_name: 'sau-index', labels: { mountpoint: '/var' },
   event: 'firing', severity: 'warning', value: 81, threshold: 75, reason: null, muted: false, ...extra,
 })
 
@@ -48,7 +48,7 @@ describe('Section navigation', () => {
   test('the section navigation consists of links with aria-current', async () => {
     data()
     const user = userEvent.setup()
-    await show('/alarme')
+    await show('/alerts')
     const nav = screen.getByRole('navigation', { name: 'Alert sections' })
     const isOpen = within(nav).getByRole('link', { name: /Open/ })
     expect(isOpen).toHaveAttribute('aria-current', 'page')
@@ -65,15 +65,15 @@ describe('Section navigation', () => {
 
 describe('Open', () => {
   test('list with severity, rule · server, plain-text labels, value with threshold and muted server', async () => {
-    data({ alerts: [{ ...alertSau, muted: true }, { ...alertSau, rule: { id: 2, name: 'CPU hoch' }, server: { id: 10, name: 'pi' }, labels: {}, severity: 'critical', value: 93 }] })
-    await show('/alarme')
+    data({ alerts: [{ ...alertSau, muted: true }, { ...alertSau, rule: { id: 2, name: 'CPU high' }, server: { id: 10, name: 'pi' }, labels: {}, severity: 'critical', value: 93 }] })
+    await show('/alerts')
     const rows = await screen.findAllByRole('listitem')
-    const critical = rows.find((z) => z.textContent?.includes('CPU hoch'))!
+    const critical = rows.find((z) => z.textContent?.includes('CPU high'))!
     expect(critical).toHaveTextContent('Critical')
-    expect(critical).toHaveTextContent('CPU hoch · pi')
-    const warning = rows.find((z) => z.textContent?.includes('Dateisystem voll'))!
+    expect(critical).toHaveTextContent('CPU high · pi')
+    const warning = rows.find((z) => z.textContent?.includes('File system full'))!
     expect(warning).toHaveTextContent('Warning')
-    expect(warning).toHaveTextContent('Dateisystem voll · sau-index')
+    expect(warning).toHaveTextContent('File system full · sau-index')
     expect(warning).toHaveTextContent('Mount point /var')
     await waitFor(() => expect(warning).toHaveTextContent('81 % (from 75 %)'))
     expect(warning).toHaveTextContent('for 2 h')
@@ -83,7 +83,7 @@ describe('Open', () => {
 
   test('without alerts: empty state', async () => {
     data({ alerts: [] })
-    await show('/alarme')
+    await show('/alerts')
     expect(await screen.findByText('No open alerts.')).toBeInTheDocument()
   })
 })
@@ -92,7 +92,7 @@ describe('History', () => {
   test('history pages with before=next_before and the server filter resets', async () => {
     data({ history: (url) => (url.searchParams.get('before') === '3' ? { entries: [entry(2, { event: 'changed', reason: 'warning → critical' })], next_before: null } : { entries: [entry(4), entry(3, { event: 'reminder' })], next_before: 3 }) })
     const user = userEvent.setup()
-    await show('/alarme/verlauf')
+    await show('/alerts/history')
     const table = await screen.findByRole('table')
     await within(table).findAllByRole('row')
     expect(requests[0]!.url.searchParams.get('limit')).toBe('50')
@@ -117,8 +117,8 @@ describe('History', () => {
 describe('Rules', () => {
   test('table in plain text', async () => {
     data()
-    await show('/alarme/regeln')
-    const row = (await screen.findByRole('row', { name: /Dateisystem voll/ }))
+    await show('/alerts/rules')
+    const row = (await screen.findByRole('row', { name: /File system full/ }))
     expect(row).toHaveTextContent('the value of File system usage reaches or exceeds the threshold (per Mount point)')
     expect(row).toHaveTextContent('75 %')
     expect(row).toHaveTextContent('85 %')
@@ -130,8 +130,8 @@ describe('Rules', () => {
   test('the rule form sends minutes as seconds and only changed fields; 422 appears at the form', async () => {
     data()
     const user = userEvent.setup()
-    await show('/alarme/regeln')
-    await user.click(await screen.findByRole('button', { name: /Edit.*Dateisystem voll/ }))
+    await show('/alerts/rules')
+    await user.click(await screen.findByRole('button', { name: /Edit.*File system full/ }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByLabelText('Minimum duration in minutes')).toHaveValue(5)
     await user.clear(within(dialog).getByLabelText('Minimum duration in minutes'))
@@ -151,8 +151,8 @@ describe('Rules', () => {
   test('a response without a change counts as saved; filter and grouping become list and object', async () => {
     data()
     const user = userEvent.setup()
-    await show('/alarme/regeln')
-    await user.click(await screen.findByRole('button', { name: /Edit.*Dateisystem voll/ }))
+    await show('/alerts/rules')
+    await user.click(await screen.findByRole('button', { name: /Edit.*File system full/ }))
     const dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText('Filter'), 'mountpoint=/var')
     await user.type(within(dialog).getByLabelText('Group by labels'), ', device')
@@ -165,7 +165,7 @@ describe('Rules', () => {
   test('create: increase with a window in minutes becomes window_seconds, server and active', async () => {
     data()
     const user = userEvent.setup()
-    await show('/alarme/regeln')
+    await show('/alerts/rules')
     await user.click(await screen.findByRole('button', { name: 'Create rule' }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).queryByLabelText('Window in minutes')).not.toBeInTheDocument()
@@ -186,10 +186,10 @@ describe('Rules', () => {
   test('deleting a rule asks first and names the silent resolution', async () => {
     data()
     const user = userEvent.setup()
-    await show('/alarme/regeln')
-    await user.click(await screen.findByRole('button', { name: /Delete.*Dateisystem voll/ }))
+    await show('/alerts/rules')
+    await user.click(await screen.findByRole('button', { name: /Delete.*File system full/ }))
     const dialog = await screen.findByRole('dialog')
-    expect(dialog).toHaveTextContent('Delete rule “Dateisystem voll”? Open alerts of this rule are resolved without notification.')
+    expect(dialog).toHaveTextContent('Delete rule “File system full”? Open alerts of this rule are resolved without notification.')
     expect(requests.filter((a) => a.method === 'DELETE')).toHaveLength(0)
     record('delete', '/alert-rules/1', () => new HttpResponse(null, { status: 204 }))
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
@@ -201,7 +201,7 @@ describe('Rules', () => {
 describe('Channels', () => {
   test('cards show target, reports and secret', async () => {
     data({ channels: [webhookChannel, emailChannel, { ...webhookChannel, id: 7, name: 'open', secret_set: false, min_severity: 'critical' }] })
-    await show('/alarme/kanaele')
+    await show('/alerts/channels')
     const web = (await screen.findByRole('heading', { level: 3, name: 'ntfy' })).closest('li')!
     expect(web).toHaveTextContent('https://ntfy.sh/…')
     expect(web).toHaveTextContent('Warnings and critical')
@@ -215,7 +215,7 @@ describe('Channels', () => {
   test('edit channel: an empty password field is not sent', async () => {
     data()
     const user = userEvent.setup()
-    await show('/alarme/kanaele')
+    await show('/alerts/channels')
     const card = (await screen.findByRole('heading', { level: 3, name: 'E-Mail Bereitschaft' })).closest('li')!
     await user.click(within(card).getByRole('button', { name: /edit/i }))
     const dialog = await screen.findByRole('dialog')
@@ -241,7 +241,7 @@ describe('Channels', () => {
   test('channel PATCH sends only changed fields; without a change the request is skipped', async () => {
     data()
     const user = userEvent.setup()
-    await show('/alarme/kanaele')
+    await show('/alerts/channels')
     const card = (await screen.findByRole('heading', { level: 3, name: 'E-Mail Bereitschaft' })).closest('li')!
     record('patch', '/alert-channels/6', () => HttpResponse.json(emailChannel))
     await user.click(within(card).getByRole('button', { name: /edit/i }))
@@ -262,7 +262,7 @@ describe('Channels', () => {
   test('create webhook: URL and optional secret; an empty secret is left out', async () => {
     data()
     const user = userEvent.setup()
-    await show('/alarme/kanaele')
+    await show('/alerts/channels')
     await user.click(await screen.findByRole('button', { name: 'Create channel' }))
     const dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText('Name'), 'Hook')
@@ -275,7 +275,7 @@ describe('Channels', () => {
   test('webhook with http:// warns and saves only after explicit confirmation (N6)', async () => {
     data()
     const user = userEvent.setup()
-    await show('/alarme/kanaele')
+    await show('/alerts/channels')
     await user.click(await screen.findByRole('button', { name: 'Create channel' }))
     const dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText('Name'), 'Hook')
@@ -293,7 +293,7 @@ describe('Channels', () => {
   test('test message: ok and error text are announced; 429 shows a wait notice', async () => {
     data()
     const user = userEvent.setup()
-    await show('/alarme/kanaele')
+    await show('/alerts/channels')
     const card = (await screen.findByRole('heading', { level: 3, name: 'ntfy' })).closest('li')!
     const status = within(card).getByRole('status')
     expect(status).toBeEmptyDOMElement()
@@ -314,7 +314,7 @@ describe('Channels', () => {
   test('reminder loads, saves minutes and reports the result', async () => {
     data()
     const user = userEvent.setup()
-    await show('/alarme/kanaele')
+    await show('/alerts/channels')
     const field = await screen.findByLabelText('Remind every … minutes while an alert is open')
     await waitFor(() => expect(field).toHaveValue(240))
     expect(screen.getByText('0 turns reminders off, at most 10080 (7 days).')).toBeInTheDocument()
@@ -331,7 +331,7 @@ describe('load reminder', () => {
   test('an error loading the reminder setting is shown', async () => {
     data()
     server.use(http.get(`${BASE}/alert-settings`, () => problem(500, 'Setting not readable')))
-    await show('/alarme/kanaele')
+    await show('/alerts/channels')
     const notice = await screen.findByRole('alert')
     expect(notice).toHaveTextContent('Setting not readable')
   })
@@ -341,8 +341,8 @@ describe('Viewer', () => {
   test('a viewer sees no channels and no edit buttons', async () => {
     data()
     server.use(http.get(`${BASE}/alert-channels`, () => problem(403, 'Permission denied')))
-    await show('/alarme/regeln', sessionViewer)
-    await screen.findByRole('row', { name: /Dateisystem voll/ })
+    await show('/alerts/rules', sessionViewer)
+    await screen.findByRole('row', { name: /File system full/ })
     const nav = screen.getByRole('navigation', { name: 'Alert sections' })
     expect(within(nav).queryByRole('link', { name: 'Channels' })).not.toBeInTheDocument()
     expect(within(nav).getAllByRole('link')).toHaveLength(3)
@@ -353,27 +353,27 @@ describe('Viewer', () => {
     data()
     let polled = false
     server.use(http.get(`${BASE}/alert-channels`, () => { polled = true; return problem(403, 'Permission denied') }))
-    await show('/alarme/kanaele', sessionViewer, 'Permission denied')
+    await show('/alerts/channels', sessionViewer, 'Permission denied')
     expect(polled).toBe(false)
   })
 })
 
 describe('Accessibility', () => {
-  test.each([['/alarme'], ['/alarme/verlauf'], ['/alarme/regeln'], ['/alarme/kanaele']])('alert page %s without axe violations', async (path) => {
+  test.each([['/alerts'], ['/alerts/history'], ['/alerts/rules'], ['/alerts/channels']])('alert page %s without axe violations', async (path) => {
     data()
     const { container } = await show(path)
     await waitFor(() => expect(document.querySelectorAll('[aria-busy="true"]').length).toBe(0))
     await screen.findAllByText(/./, { selector: 'main *' })
-    if (path.endsWith('regeln')) await screen.findByRole('row', { name: /CPU hoch/ })
-    if (path.endsWith('kanaele')) await screen.findByRole('heading', { level: 3, name: 'ntfy' })
-    if (path.endsWith('verlauf')) await screen.findAllByRole('row', { name: /sau-index/ })
+    if (path.endsWith('rules')) await screen.findByRole('row', { name: /CPU high/ })
+    if (path.endsWith('channels')) await screen.findByRole('heading', { level: 3, name: 'ntfy' })
+    if (path.endsWith('history')) await screen.findAllByRole('row', { name: /sau-index/ })
     expect(await axe(container)).toHaveNoViolations()
   })
 
   test('dialog with the rule form without axe violations', async () => {
     data()
     const user = userEvent.setup()
-    const { container } = await show('/alarme/regeln')
+    const { container } = await show('/alerts/rules')
     await user.click(await screen.findByRole('button', { name: 'Create rule' }))
     await screen.findByRole('dialog')
     expect(await axe(container)).toHaveNoViolations()

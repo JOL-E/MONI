@@ -11,7 +11,7 @@ import { duration, secondsSince, useNow } from '../../ui/Time'
 import { mutedUntil } from '../overview/Attention'
 
 const KIND: Record<Rule['op'], StringKey> = { '>': 'alerts.thresholdAbove', '>=': 'alerts.thresholdFrom', '<': 'alerts.thresholdBelow', '<=': 'alerts.thresholdUpTo' }
-const COLOR = { critical: 'border-l-crit text-crit', warning: 'border-l-warn text-warn' } as const
+const COLOR = { critical: 'border-l-crit text-crit-text', warning: 'border-l-warn text-warn-text' } as const
 
 export function Open() {
   useTitle(t('frame.alerts'))
@@ -28,7 +28,7 @@ export function Open() {
       {alerts.isPending && <Loading text={t('alerts.loading')} />}
       {alerts.data && (
         <>
-          <h2 id="offen-h" className="m-0 text-title font-medium">{isOpen.length === 1 ? t('alerts.openOne') : t('alerts.openMany', { n: isOpen.length })}</h2>
+          <h2 id="offen-h" className="m-0 text-title font-semibold tracking-tight">{isOpen.length === 1 ? t('alerts.openOne') : t('alerts.openMany', { n: isOpen.length })}</h2>
           {isOpen.length === 0 && <EmptyState text={t('alerts.none')} />}
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
             {isOpen.map((a) => {

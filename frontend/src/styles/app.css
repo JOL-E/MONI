@@ -118,13 +118,23 @@
 }
 
 /* Numbers in the text face with tabular figures; mono is only for names of images, IDs and paths. */
+/* Text inputs and selects (design system "controls": radius 12, white field, control border). */
+@utility field {
+  border-radius: 12px;
+  border: 1px solid var(--control);
+  background: var(--surface);
+  color: var(--text);
+  padding-inline: 0.75rem;
+}
+
 @utility num {
   font-variant-numeric: tabular-nums;
 }
 @utility code {
   font-family: var(--font-mono);
 }
-@utility overline {
+/* not "overline": Tailwind already uses that name for text-decoration */
+@utility eyebrow {
   font-size: 0.6875rem;
   line-height: 1rem;
   font-weight: 600;

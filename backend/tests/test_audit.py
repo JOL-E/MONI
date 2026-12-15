@@ -56,3 +56,44 @@ def test_audit_truncates_and_prunes(conn):
     assert [len(e[k]) for k in ("actor", "action", "target", "ip")] == [256] * 4
     assert audit.prune(conn, 50) == 1 and len(audit.entries(conn)) == 1
     assert not conn.in_transaction
+
+
+def test_audit_filter_by_category_and_search(conn):
+    for i, (action, target) in enumerate([("login.failure", "a@x.test"), ("agent_token.created", "srv-rg"),
+                                         ("token.created", "t1"), ("oidc.config_changed", "kc"),
+                                         ("oidc.login", "b@x.test"), ("agentXtoken.created", "odd")]):
+        audit.record(conn, "user:r@x.test", action, target=target, details={"n": f"v_{i}%"}, now=i)
+    cat = lambda c: [e["action"] for e in audit.entries(conn, category=c)]  # noqa: E731
+    assert cat("signin") == ["oidc.login", "login.failure"]
+    assert cat("servers") == ["agent_token.created"]  # "_" is no wildcard: agentXtoken stays out
+    assert cat("tokens") == ["token.created"]  # agent tokens belong to servers
+    assert cat("system") == ["oidc.config_changed"]
+    assert [e["target"] for e in audit.entries(conn, q="SRV")] == ["srv-rg"]  # case-insensitive substring
+    assert [e["target"] for e in audit.entries(conn, q="v_3%")] == ["kc"]  # % and _ are literal, details are searched
+    assert [e["target"] for e in audit.entries(conn, q="x.test", category="signin")] == ["b@x.test", "a@x.test"]
+
+
+@pytest.mark.parametrize("ua, want", [
+    ("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15",
+     "Safari · macOS"),
+    ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 Edg/131.0",
+     "Edge · Windows"),
+    ("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36",
+     "Chrome · Android"),
+    ("Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0", "Firefox · Linux"),
+    ("curl/8.5.0", "curl"), ("", None), (None, None)])
+def test_device_is_coarse(ua, want):
+    assert audit.device(ua) == want
+
+
+def test_started_names_previous_version_only_on_change(conn):
+    audit.started(conn, "3.0.0-rc.5", now=1)
+    audit.started(conn, "3.0.0-rc.5", now=2)
+    audit.started(conn, "3.0.0-rc.6", now=3)
+    assert [e["details"] for e in audit.entries(conn)] == [
+        {"version": "3.0.0-rc.6", "previous": "3.0.0-rc.5"}, {"version": "3.0.0-rc.5"}, {"version": "3.0.0-rc.5"}]
+
+
+def test_changes_hide_secret_fields(conn):
+    d = audit.changes({"name": "a", "url": "https://secret"}, {"name": "b", "url": "https://other"}, ["name", "url"], hidden=["url"])
+    assert d == {"changes": {"name": {"from": "a", "to": "b"}, "url": {"hidden": True}}}

@@ -211,7 +211,117 @@ def read_filesystems(proc: str, root: str) -> list[dict] | None:
         total = st.f_blocks * st.f_frsize
         used = (st.f_blocks - st.f_bfree) * st.f_frsize
         free = st.f_bavail * st.f_frsize
+        # btrfs and some network file systems report no inode limit (0): then the share stays empty
+        inodes_used = st.f_files - st.f_ffree if st.f_files > 0 else None
         result.append({"mountpoint": mountpoint, "device": device, "fstype": fstype,
                        "total_bytes": total, "used_bytes": used, "free_bytes": free,
-                       "usage_percent": _pct(used, used + free)})
+                       "usage_percent": _pct(used, used + free),
+                       "inodes_total": st.f_files or None, "inodes_used": inodes_used,
+                       "inodes_usage_percent": _pct(inodes_used, st.f_files) if inodes_used is not None else None})
     return result
+
+
+_NO_DISK = ("loop", "ram", "zram", "fd", "sr", "nbd")
+
+
+def read_disk_counters(proc: str, sys: str) -> dict[str, dict[str, int]] | None:
+    """Cumulative bytes read and written and milliseconds busy per whole disk (no partitions, loop or RAM disks)."""
+    text = _read(f"{proc}/diskstats")
+    if text is None:
+        return None
+    try:
+        disks = set(os.listdir(f"{sys}/block"))
+    except OSError:
+        disks = None  # without /sys: every device that is not a partition by name
+    out = {}
+    for line in text.splitlines():
+        f = line.split()
+        if len(f) < 13:
+            continue
+        name = f[2]
+        if name.startswith(_NO_DISK) or (disks is not None and name not in disks):
+            continue
+        if disks is None and name[-1].isdigit() and not name.startswith(("nvme", "mmcblk", "dm-", "md")):
+            continue
+        try:
+            out[name] = {"read_bytes": int(f[5]) * 512, "write_bytes": int(f[9]) * 512, "busy_ms": int(f[12])}
+        except ValueError:
+            continue
+    return out
+
+
+_UNIT_TYPES = (".service", ".socket", ".timer", ".mount", ".automount", ".swap", ".path", ".scope", ".slice",
+               ".target", ".device")
+
+
+def unit_name(name: str) -> str:
+    """systemd's own rule: a name without a unit-type suffix is a service (worker@a.example → .service)."""
+    return name if name.endswith(_UNIT_TYPES) else f"{name}.service"
+
+
+def _cgroup_units(root: str, depth: int = 4) -> dict[str, list[str]]:
+    """Unit directories below the root, by name. Descends only into slices (system.slice, custom slices from
+    Slice=, nested slices), so container scopes and the units' own sub-cgroups are not walked."""
+    found: dict[str, list[str]] = {}
+    level = [root]
+    for _ in range(depth):
+        nxt = []
+        for d in level:
+            try:
+                entries = list(os.scandir(d))
+            except OSError:
+                continue
+            for e in entries:
+                if not e.is_dir(follow_symlinks=False):
+                    continue
+                found.setdefault(e.name, []).append(e.path)
+                if e.name.endswith(".slice"):
+                    nxt.append(e.path)
+        level = nxt
+    return found
+
+
+def _cgroup_running(path: str) -> bool | None:
+    events = _read(f"{path}/cgroup.events")
+    if events is not None:  # cgroup v2: "populated 1" while a process runs in the unit or below
+        return "populated 1" in events
+    procs = _read(f"{path}/tasks") or _read(f"{path}/cgroup.procs")
+    return bool(procs and procs.strip()) if procs is not None else None
+
+
+def read_services(sys: str, names: tuple[str, ...]) -> list[dict] | None:
+    """systemd units from the cgroup tree (read-only, no D-Bus): running while a process of the unit lives.
+    A unit without a cgroup has never run or is stopped. None for every unit if the tree cannot be read."""
+    if not names:
+        return []
+    # cgroup v2 (unified) or v1 with the named systemd hierarchy; the root must hold system.slice to count.
+    roots = [r for r in (f"{sys}/fs/cgroup", f"{sys}/fs/cgroup/systemd") if os.path.isdir(f"{r}/system.slice")]
+    if not roots:
+        return None
+    units: dict[str, list[str]] = {}
+    for r in roots:
+        for k, v in _cgroup_units(r).items():
+            units.setdefault(k, []).extend(v)
+    out = []
+    for name in names:
+        running = any(_cgroup_running(p) for p in units.get(unit_name(name), ()))
+        out.append({"name": name, "running": running})
+    return out
+
+
+def read_watched_processes(proc: str, names: tuple[str, ...]) -> list[dict] | None:
+    """Number of processes per watched name (the kernel's comm, at most 15 characters)."""
+    if not names:
+        return []
+    counts = dict.fromkeys(names, 0)
+    wanted = {n[:15]: n for n in names}
+    try:
+        pids = [n for n in os.listdir(proc) if n.isdigit()]
+    except OSError as e:
+        log.warning("Processes in %s not readable: %s", proc, e)
+        return None
+    for pid in pids:
+        comm = (_read(f"{proc}/{pid}/comm") or "").strip()
+        if comm in wanted:
+            counts[wanted[comm]] += 1
+    return [{"name": n, "count": c} for n, c in counts.items()]

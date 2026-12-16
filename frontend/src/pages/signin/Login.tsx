@@ -12,7 +12,7 @@ import { useTitle } from '../../ui/useTitle'
 import { SignInFrame, Heading } from './SignInFrame'
 import { useAfterStep } from './next'
 
-const linkClass = 'flex min-h-11 items-center justify-center rounded-lg border border-control font-medium'
+const linkClass = 'flex min-h-11 items-center justify-center rounded-xl border border-control font-medium hover:bg-surface-2'
 
 export function Login() {
   useTitle(t('pages.login'))
@@ -28,7 +28,7 @@ export function Login() {
 
   return (
     <SignInFrame>
-      <Heading>{t('pages.login')}</Heading>
+      <Heading lead={t('signIn.loginLead')}>{t('pages.login')}</Heading>
       <div className="mb-4.5 flex flex-col gap-3">
         {params.get('error') === 'oidc' && <Notice kind="error">{t('signIn.oidcFailed')}</Notice>}
         {params.get('expired') === '1' && <Notice>{t('signIn.expired')}</Notice>}
@@ -40,6 +40,7 @@ export function Login() {
         <div className="flex flex-col gap-4.5">
           <Form
             submit={t('signIn.continue')}
+            wide
             onSubmit={async () => {
               // Credentials go straight through the client, never through the mutation cache (D5)
               await api.post('/auth/login', { email, password })

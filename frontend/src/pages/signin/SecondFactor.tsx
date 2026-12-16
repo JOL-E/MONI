@@ -18,6 +18,7 @@ export function SecondFactor() {
     <SignInFrame>
       <Heading>{t('pages.secondFactor')}</Heading>
       <Form
+        wide
         submit={t('signIn.signIn')}
         onSubmit={async () => {
           await api.post('/auth/login/mfa', { code: code.trim() })

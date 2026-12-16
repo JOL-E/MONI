@@ -26,6 +26,7 @@ export function Setup() {
         <p role="status">{t('guard.loading')}</p>
       ) : (
         <Form
+          wide
           submit={t('setup.create')}
           onSubmit={async () => {
             await api.post('/setup', f)

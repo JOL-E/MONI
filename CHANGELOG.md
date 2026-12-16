@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), ver
 
 Entries before 3.0.0 are in German.
 
+## [Unreleased]
+
+### Changed
+
+- Sign-in pages redesigned: the form sits on the left with a larger heading and a full-width button, a dark panel on
+  the right (from 1024 px width) shows a small product preview. The appearance switch is gone from the sign-in pages;
+  they follow the last choice on the device or the system setting. Appearance stays under **Account**.
+
 ## [3.0.0-rc.8] – 2026-12-16
 
 Sixth release candidate of 3.0. Service and script checks, push channels, alert workflow, agent install from the

@@ -60,7 +60,7 @@ function TwoFactorSetup({ onCodes, onDone }: { onCodes: () => void; onDone: () =
         <div className="flex flex-col gap-4.5">
           <p>{t('twoFactor.intro')}</p>
           <QrSecret secret={setup.data.secret} uri={setup.data.otpauth_uri} />
-          <Form submit={t('twoFactor.confirm')} onSubmit={async () => { await confirm.mutateAsync(code.trim()) }}>
+          <Form wide submit={t('twoFactor.confirm')} onSubmit={async () => { await confirm.mutateAsync(code.trim()) }}>
             <Field label={t('twoFactor.code')} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" required className="num" value={code} onChange={(e) => setCode(e.target.value.replace(/\s/g, '').slice(0, 6))} />
           </Form>
         </div>

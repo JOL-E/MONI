@@ -35,7 +35,7 @@ describe('Login', () => {
     expect(screen.getByLabelText('Password')).toHaveValue('')
     expect(screen.getByLabelText('Password')).toHaveAttribute('autocomplete', 'current-password')
     expect(screen.getByRole('main')).toBeInTheDocument()
-    expect(screen.getByRole('group', { name: 'Appearance' })).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Appearance' })).not.toBeInTheDocument()
   })
 
   test('stage mfa leads to the code input, enroll to the setup', async () => {

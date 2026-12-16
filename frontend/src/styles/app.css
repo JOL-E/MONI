@@ -89,6 +89,21 @@
   }
 }
 
+/* sign-in showcase panel: a soft accent glow and a fine grid on the feature color (dark in both modes) */
+@utility signin-showcase {
+  background-image:
+    radial-gradient(70% 55% at 90% 0%, color-mix(in srgb, var(--showcase-glow) 55%, transparent), transparent 70%),
+    radial-gradient(55% 45% at 0% 100%, color-mix(in srgb, var(--showcase-glow) 30%, transparent), transparent 70%),
+    linear-gradient(color-mix(in srgb, var(--on-feature) 3.5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--on-feature) 3.5%, transparent) 1px, transparent 1px);
+  background-size: auto, auto, 32px 32px, 32px 32px;
+}
+@utility signin-tile {
+  background: color-mix(in srgb, var(--on-feature) 6%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-feature) 10%, transparent);
+  backdrop-filter: blur(8px);
+}
+
 @utility card {
   border-radius: 20px;
   background: var(--surface);

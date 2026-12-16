@@ -48,6 +48,8 @@
   /* Preview tokens deliberately independent of the mode: the tiles always show light and dark */
   --preview-light: #f4f4f5;
   --preview-dark: #141417;
+  /* glow of the sign-in showcase on the feature color, the same in both modes */
+  --showcase-glow: #4f46e5;
 }
 
 :root[data-theme='dark'] {
@@ -96,6 +98,8 @@
   /* Preview tokens deliberately independent of the mode: the tiles always show light and dark */
   --preview-light: #f4f4f5;
   --preview-dark: #141417;
+  /* glow of the sign-in showcase on the feature color, the same in both modes */
+  --showcase-glow: #4f46e5;
 }
 
 /* Without data-theme (before the first render, without JavaScript) the page follows the system. */
@@ -146,5 +150,6 @@
     /* Preview tokens deliberately independent of the mode: the tiles always show light and dark */
     --preview-light: #f4f4f5;
     --preview-dark: #141417;
+    --showcase-glow: #4f46e5;
   }
 }

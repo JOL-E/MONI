@@ -15,6 +15,19 @@ Seventh release candidate of 3.0. New sign-in pages. No migration.
 - Sign-in pages redesigned: the form sits on the left with a larger heading and a full-width button, a dark panel on
   the right (from 1024 px width) shows a small product preview. The appearance switch is gone from the sign-in pages;
   they follow the last choice on the device or the system setting. Appearance stays under **Account**.
+- Documentation checkup after 3.0.0-rc.8: `SECURITY.md` describes the newer trust boundaries (container logs and
+  journal, script checks, Windows automatic update, push agents, public status page, install scripts) and the
+  outgoing connections of service checks and channels; the backup page covers agent hosts and the configuration file;
+  the README overview, requirements and page names in the interface (**Manage servers**, **Administration**) match the
+  current state. `scripts/ci/check_docs.py` now also fails on `MONI_*` variables in the documentation that do not
+  exist in the code.
+
+### Fixed
+
+- Documentation: an agent that connects to the manager resends what the manager missed from its ring buffer
+  `MONI_BUFFER_SECONDS`; the installation page named a variable `MONI_HISTORY_MINUTES` that does not exist.
+- Local test setup (`local/`): the overrides mount the checks folder again, so script checks work there too; the
+  pairing step names the current place in the interface.
 
 ## [3.0.0-rc.8] – 2026-12-16
 

@@ -131,12 +131,13 @@ Procedure: install the new stack, pair the agent, check that it works (`./script
 
 ## Updating agents
 
-The manager compares every agent's version with its own. **Admin, Servers** shows the version and **Update
-available** for older agents; the server detail of such an agent shows admins what to do:
+The manager compares every agent's version with its own. **Manage servers** (sidebar **Servers, Pair server**) shows the
+version and **Update available** for older agents; the server detail of such an agent shows admins what to do:
 
 - **Linux agents installed from the manager** (`/opt/moni-agent`): a command to run on the host. It sets
-  `MONI_AGENT_IMAGE` in `.env` to the manager's version, pulls the image and restarts the agent, each step with `sudo` (the directory is readable by root only). Verify the
-  signature first if you want to ([Installation](installation.md#verify-the-image-signature)).
+  `MONI_AGENT_IMAGE` in `.env` to the manager's version, pulls the image and restarts the agent, each step with `sudo`
+  (the directory is readable by root only). Verify the signature first if you want to
+  ([Installation](installation.md#verify-the-image-signature)).
 - **Other Linux agents**: raise `MONI_AGENT_IMAGE` and run `./scripts/redeploy.sh agent` as below.
 - **Windows agents**: download the matching zip and run `install.ps1` again ([Windows agent](windows.md#update)), or
   set `MONI_AUTO_UPDATE=1` and they update themselves ([Automatic update](windows.md#automatic-update)). The server

@@ -7,7 +7,10 @@ Exit 0 if
   (b) every variable MONI_* that occurs in compose.*.yaml or backend/moni/config.py is listed in
       docs/installation.md, and
   (c) none of these pages names a fixed Moni image version (ghcr.io/anonym-rgath/moni-…:1.2.3); they use
-      <VERSION>, so the pages do not go stale with every release.
+      <VERSION>, so the pages do not go stale with every release, and
+  (d) every variable MONI_* these pages name exists in the code (compose.*.yaml, .env.example, backend/moni,
+      windows/*.ps1), so a renamed or invented variable does not linger in the documentation. A name followed by
+      `*` (MONI_RETENTION_*) is a family and is not checked.
 Otherwise exit 1 with the list of errors. Code blocks and inline code are not checked for links.
 """
 from __future__ import annotations
@@ -86,6 +89,20 @@ def check_vars(root: Path) -> list[str]:
     return [f"docs/installation.md: variable {v} is missing" for v in sorted(found) if v not in set(_VAR.findall(doc))]
 
 
+_KNOWN = ("compose.*.yaml", ".env.example", "backend/moni/**/*.py", "windows/*.ps1")
+_DOC_VAR = re.compile(r"\bMONI_[A-Z0-9_]*[A-Z0-9](?![A-Z0-9_]*\*)")
+
+
+def check_known_vars(root: Path) -> list[str]:
+    known = set()
+    for pattern in _KNOWN:
+        for f in root.glob(pattern):
+            known |= set(_VAR.findall(f.read_text(encoding="utf-8")))
+    return [f"{f.relative_to(root)}:{n}: variable {v} does not exist in the code"
+            for f in doc_files(root) for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1)
+            for v in sorted(set(_DOC_VAR.findall(line)) - known)]
+
+
 _IMAGE = re.compile(r"ghcr\.io/anonym-rgath/moni-(?:agent|manager):v?\d")
 
 
@@ -96,7 +113,7 @@ def check_image_versions(root: Path) -> list[str]:
 
 
 def main(root: Path = ROOT) -> int:
-    errors = check_links(root) + check_vars(root) + check_image_versions(root)
+    errors = check_links(root) + check_vars(root) + check_known_vars(root) + check_image_versions(root)
     for e in errors:
         print(e)
     if not errors:

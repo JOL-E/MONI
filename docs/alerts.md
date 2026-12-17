@@ -70,9 +70,10 @@ they expire, so **Certificate expiring** only fires when the renewal keeps faili
 
 "Unreachable" means: the manager failed to reach the agent several times when polling.
 
-Existing installations get the rules from Disk full soon to Server restarted and the "no longer reported" option on
-the two seed rules with migration 0010, the three check rules with migration 0012, the inode, disk, service and
-process rules with migration 0015; rules you created yourself stay unchanged. Installations from before 3.0 keep their German rule names where a rule was renamed or a rule with the English name
+Existing installations get the rules from Disk full soon to Server restarted and the "no longer reported" option on the
+two seed rules with migration 0010, the three check rules with migration 0012, the inode, disk, service and process
+rules with migration 0015, **Script check failed** with migration 0017; rules you created yourself stay unchanged.
+Installations from before 3.0 keep their German rule names where a rule was renamed or a rule with the English name
 already exists (see [Upgrade](upgrade.md)).
 
 ## States and reminders
@@ -113,12 +114,12 @@ three reasons:
 
 ## Tags and dependencies
 
-Under **Admin, Servers**, **Edit** gives every server up to 10 **tags** (letters, digits, `.`, `_`, `-`, up to 32
-characters, stored in lower case) and an optional server it **depends on**. Tags filter the overview and scope rules
-and maintenance windows. A rule with a tag applies only to servers that carry it; an alert of such a rule ends
-silently with the reason `tag removed` when the tag goes away. Dependencies cannot form a loop. API: `PATCH
-/api/v1/servers/{id}` with `{"tags": ["prod", "web"], "parent_id": 3}` (each field optional, `parent_id: null`
-removes the dependency).
+On the page **Manage servers** (sidebar **Servers, Pair server**), **Edit** gives every server up to 10 **tags**
+(letters, digits, `.`, `_`, `-`, up to 32 characters, stored in lower case) and an optional server it **depends on**.
+Tags filter the overview and scope rules and maintenance windows. A rule with a tag applies only to servers that carry
+it; an alert of such a rule ends silently with the reason `tag removed` when the tag goes away. Dependencies cannot form
+a loop. API: `PATCH /api/v1/servers/{id}` with `{"tags": ["prod", "web"], "parent_id": 3}` (each field optional,
+`parent_id: null` removes the dependency).
 
 ## Channels
 

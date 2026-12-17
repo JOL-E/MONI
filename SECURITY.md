@@ -21,9 +21,10 @@ together with a security advisory and credit the reporter if they wish.
 
 ## Scope
 
-In scope: agent and manager (backend, web interface), the Compose files, the operations scripts and the published
-images including the release pipeline. Examples: bypassing sign-in or permissions, reading secrets, weaknesses in mTLS
-pairing, escaping the container hardening, injection.
+In scope: agent and manager (backend, web interface, public status page), the Compose files, the operations scripts, the
+install scripts the manager creates, the Windows agent with `install.ps1` and `update.ps1`, and the published images and
+the Windows zip including the release pipeline. Examples: bypassing sign-in or permissions, reading secrets, weaknesses
+in mTLS pairing, escaping the container hardening, injection.
 
 Out of scope: attacks that already require admin rights or access to the Docker host; missing hardening of a setup
 that deviates from the default (e.g. agent port 9810 open to the internet, `MONI_TLS=off` without a proxy);
@@ -37,8 +38,12 @@ The agent and the manager (for its own machine) measure the host from the inside
   from it (`statvfs` per mount point from `/proc/1/mounts`), including disks mounted later.
 - `/proc:/host/proc:ro` and `/sys:/host/sys:ro`: CPU, memory, load, network, temperatures. This also makes the
   **host's process list including command lines** visible.
-- Docker API through the socket proxy (only `GET` on list, `inspect`, `stats`): `inspect` also returns the
-  **environment variables of all containers**, see [Installation](docs/installation.md#docker-socket-and-socket-proxy).
+- Docker API through the socket proxy (only `GET` on list, `inspect`, `stats` and `logs`): `inspect` also returns the
+  **environment variables of all containers**, `logs` their **output**, see
+  [Installation](docs/installation.md#docker-socket-and-socket-proxy). Moni reads logs only with `MONI_LOGS=1` and
+  when an admin asks, but the proxy allows the path in any case.
+- With `MONI_JOURNAL_GID` the container joins the journal's group and can read the **systemd journal** of the host
+  ([Logs for troubleshooting](docs/installation.md#logs-for-troubleshooting)). The default `65534` grants nothing.
 
 This is intended and part of the purpose. A compromised Moni can therefore read everything the container user `app`
 (not root) may read on the host. That includes world-readable files, command lines of other processes and environment
@@ -47,9 +52,9 @@ variables of other containers. Only files reserved for root (e.g. `/etc/shadow`,
 dropped. Moni cannot write anything: the mounts are `ro`, the container is `read_only`, has `cap_drop: ALL` and
 `no-new-privileges`, and the socket proxy allows no write methods.
 
-**Consequence for operation:** Do not store secrets on the host world-readable, in command lines or in container
-environment variables if Moni should not see them. Docker secrets or files with mode 600 are suitable for container
-secrets.
+**Consequence for operation:** Do not store secrets on the host world-readable, in command lines, in container
+environment variables or, with logs switched on, in container output or the journal if Moni should not see them. Docker
+secrets or files with mode 600 are suitable for container secrets.
 
 **Alternative to `/` that was considered:** Individual mount points instead of `/` work technically but have
 consequences. `statvfs` needs a path on every file system, including the root file system. Without `/` every file
@@ -58,6 +63,25 @@ mount points from `/proc/1/mounts`. Automatic detection of new disks would be lo
 be adapted per host. Similarly `/proc` could be restricted to the files that are read (`stat`, `meminfo`, `loadavg`,
 `uptime`, `1/net/dev`, `1/mounts`), which would hide the process list. Neither is implemented at the moment; whoever
 needs it can restrict it with a `compose.override.yaml` and then loses the affected metrics.
+
+## Further trust boundaries
+
+- **Script checks:** the agent runs the scripts in its checks folder ([Script checks](docs/checks.md#script-checks)). On
+  Linux they run inside the agent container with its rights (read-only mount, no capabilities); on Windows under the
+  service account `NT SERVICE\MoniAgent`. Whoever can write the folder runs code as the agent: on Linux the agent
+  refuses scripts and folders writable by group or others, on Windows the installer limits the folder to administrators
+  and SYSTEM. The manager has no way to send, change or start scripts.
+- **Windows automatic update** (opt-in, `MONI_AUTO_UPDATE=1`): the agent passes on only a version number it learned
+  from authenticated traffic with the manager. The update task (SYSTEM) downloads that release from the project's
+  GitHub releases, checks it against the published SHA-256 and never installs an older or equal version
+  ([Automatic update](docs/windows.md#automatic-update)). The checksum protects the download, not a compromised
+  release; the zip is not signed.
+- **Agents that connect to the manager** authenticate with a push token per server; the manager stores only a hash
+  and accepts at most 500 points per request ([API](docs/api.md#agents-that-connect-to-the-manager)).
+- **Public status page** (off by default): reachable without sign-in, shows only the entries an admin ticked, by name
+  and state, never addresses, errors or IDs ([Operations](docs/operations.md#public-status-page)).
+- **Install scripts from the manager** carry a one-time enrollment token (24 hours, stored as a hash); treat a
+  downloaded script like a password until it has run ([Pairing](docs/pairing.md#installing-an-agent-from-the-manager)).
 
 ## Known CodeQL findings left on purpose
 
@@ -70,6 +94,10 @@ part of the function and only an admin sets it:
 - `backend/moni/manager/poller.py`: the manager polls the **agent URL configured by the admin**. That is the purpose of
   the manager. Here too: no redirects, no proxy from the environment, time limit; with mTLS it checks the certificate
   against its own CA.
+
+[Service checks](docs/checks.md) and alert channels (webhooks, push services, SMTP) reach admin-set targets in the
+same way. All outgoing connections of the manager go through the same guard: link-local addresses and cloud metadata
+are always blocked, private networks with `MONI_ALLOW_PRIVATE_TARGETS=0`.
 
 An admin can thereby make the manager query addresses in its network. In Moni this counts as an admin right; grant it
 sparingly. Reports about these two places are welcome if you show a way without admin rights.

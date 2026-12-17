@@ -8,6 +8,8 @@ services:
       # Docker Desktop has no rslave propagation; without it the agent only sees the root file system of the Docker VM.
       - /:/host/root:ro
       - /etc/hostname:/host/etc/hostname:ro
+      # No /etc/os-release: macOS has none, so the server detail shows no operating system name.
+      - ${MONI_CHECKS_HOST_DIR:-./checks}:/checks:ro
       - moni-agent-data:/data
     networks:
       - default

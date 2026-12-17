@@ -33,8 +33,9 @@ drop the alias.
 The end-to-end tests in the browser (`npm run test:e2e`) run in CI against the real stack. Image build, Trivy and the
 test with manager and agent in a Compose setup run there as well.
 
-**Documentation:** `python3 scripts/ci/check_docs.py` checks relative links including headings, and that every
-`MONI_*` variable is listed in `docs/installation.md`.
+**Documentation:** `python3 scripts/ci/check_docs.py` checks relative links including headings, that every
+`MONI_*` variable is listed in `docs/installation.md` and that every `MONI_*` variable the documentation names exists
+in the code.
 
 ## Tests
 

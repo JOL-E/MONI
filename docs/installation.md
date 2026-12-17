@@ -13,6 +13,8 @@ agent to the manager is described in [Pairing](pairing.md).
 - The user running the scripts may use the Docker socket.
 - Docker Desktop on macOS: the mount `/:/host/root:ro,rslave` in the Compose files does not work there. For
   permanent operation use a Linux host.
+- Windows Server 2016+ and Windows 10/11 (x64) run the agent natively as a service, without Docker; the manager
+  needs Linux. See [Windows agent](windows.md).
 
 ## Getting the repository
 
@@ -116,7 +118,7 @@ For Windows hosts there is a native agent without Docker, see [Windows agent](wi
 ### Agent connects to the manager
 
 Instead of opening a port for the manager, the agent can send its measurements to the manager itself: useful behind
-NAT, on a home connection or when only outgoing connections are allowed. In the manager, **Admin, Servers, Pair
+NAT, on a home connection or when only outgoing connections are allowed. In the manager, **Servers, Pair
 server**, choose **Agent connects to the manager** and give a name; the manager shows a push token once. Put it into
 the agent's `.env`:
 
@@ -127,12 +129,12 @@ MONI_PUSH_CA=<only while the manager uses its own certificate, see Variables>
 ```
 
 and start the agent (`./scripts/start.sh agent`; with your own Compose file, pass the three variables into its
-`environment`). The agent's port then needs no firewall rule and can stay on `127.0.0.1`. The agent sends every
-collect interval and, after an outage, everything the manager is missing from its buffer
-(`MONI_HISTORY_MINUTES`). A server that sends nothing for two intervals is marked as failing like a polled one and
-becomes **unreachable** after three cycles. **Renew token** in the server's admin view issues a new token; the old one
-stops working at once. Agents behind one address count together against `MONI_RATE_LIMIT_PER_MINUTE` (120 requests a
-minute, an agent sends four at the default interval); raise it for many agents behind one NAT.
+`environment`). The agent's port then needs no firewall rule and can stay on `127.0.0.1`. The agent sends every collect
+interval and, after an outage, everything the manager is missing from its ring buffer (`MONI_BUFFER_SECONDS`, two hours
+by default). A server that sends nothing for two intervals is marked as failing like a polled one and becomes
+**unreachable** after three cycles. **Renew token** next to the server under **Manage servers** issues a new token; the
+old one stops working at once. Agents behind one address count together against `MONI_RATE_LIMIT_PER_MINUTE` (120
+requests a minute, an agent sends four at the default interval); raise it for many agents behind one NAT.
 
 Manager and agent on the same host are possible. The Compose files carry fixed project names (`moni-manager` and
 `moni-agent`), so both stacks do not get in each other's way and `docker compose -f compose.<role>.yaml …` always hits
@@ -231,7 +233,7 @@ version of your checkout (see [above](#verify-the-image-signature)).
 | `MONI_CHECKS_TIMEOUT` | agent, manager | `10` | Seconds a check script may run (1 to 300, at most the interval); then it is ended and counts as unknown |
 | `MONI_AUTO_UPDATE` | agent (Windows) | `0` | `1`: install newer releases the manager runs, see [Windows agent](windows.md#automatic-update). Ignored with a warning on Linux |
 | `MONI_PUSH_CA` | agent | empty | Base64 of the manager's CA certificate (PEM), trusted in addition to the system CAs when sending. Needed while the manager uses its own certificate (`curl -s https://<manager>/api/v1/ca.crt \| base64 -w0`) |
-| `MONI_ALLOW_PRIVATE_TARGETS` | manager | `1` | `0`: reach agents, webhooks, OIDC providers and SMTP servers only at public addresses (no private networks, no localhost). Link-local and cloud metadata (`169.254.0.0/16`, `fe80::/10`) are always blocked; every resolved address is checked when connecting |
+| `MONI_ALLOW_PRIVATE_TARGETS` | manager | `1` | `0`: reach agents, service check targets, webhooks and push services, OIDC providers and SMTP servers only at public addresses (no private networks, no localhost). Link-local and cloud metadata (`169.254.0.0/16`, `fe80::/10`) are always blocked; every resolved address is checked when connecting |
 | `MONI_COLLECT_INTERVAL` | both | `15` | Measuring and polling interval in seconds |
 | `MONI_POLL_TIMEOUT` | manager | `10` | Timeout per agent poll in seconds |
 | `MONI_RETENTION_RAW_HOURS` | manager | `48` | Retention of raw data in hours |

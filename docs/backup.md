@@ -1,19 +1,38 @@
 # Backup and restore
 
 Only the **manager** needs to be backed up. It holds all data. The agent is replaceable: if its volume is lost, pair
-it again ([Pairing](pairing.md#pairing-again-pair-reset)); only its API tokens (`tokens.json`) are gone then.
+it again ([Pairing](pairing.md#pairing-again-pair-reset)); only its API tokens (`tokens.json`) are gone then. What you
+wrote yourself on an agent host is not in any volume; see [Agent hosts](#agent-hosts).
 
 ## What belongs to it
 
 | What | Where | Note |
 |---|---|---|
-| Database (users, servers, history, alerts, audit) | `/data/moni.db` in the volume `moni-manager-data` | SQLite in WAL mode |
+| Database (users, servers, history, alerts, rules, channels, service checks, maintenance windows, status page, audit) | `/data/moni.db` in the volume `moni-manager-data` | SQLite in WAL mode |
 | CA and certificates | `/data/tls/` in the same volume | The CA key is stored encrypted (`ca.key.enc`) |
 | **Master key** `MONI_SECRET_KEY` | `.env` on the host | back it up **separately** from the data |
 
 **Back up the master key in a different place than the data** (password manager, encrypted vault). Whoever has both
 can read all secrets. Whoever loses the key loses 2FA, alert channels, OIDC access, token pairings and the CA: the
 backup cannot be restored in a useful way without it.
+
+The [configuration file](operations.md#configuration-as-a-file) (rules, checks, maintenance windows, channels and
+server grouping as JSON) is handy for version control and for moving settings to another manager, but it is **not** a
+backup: it has no history, users, tokens, certificates or channel secrets.
+
+## Agent hosts
+
+The agent's volume holds only its certificates and API tokens, which pairing again replaces. Keep a copy of what you
+set up on the host yourself:
+
+- `.env` next to `compose.agent.yaml` (or `/opt/moni-agent/.env` after an install from the manager), with
+  `MONI_PUSH_TOKEN` for an [agent that connects to the manager](installation.md#agent-connects-to-the-manager) and the
+  watched services and processes.
+- Your [check scripts](checks.md#script-checks) in the checks folder (`./checks`, `MONI_CHECKS_HOST_DIR`).
+- On Windows `C:\ProgramData\Moni\agent\agent.env` and the scripts in `C:\ProgramData\Moni\checks`
+  ([Windows agent](windows.md#settings)).
+
+A lost push token is no problem: **Renew token** in the manager issues a new one.
 
 ## Automatic backup before migrations
 

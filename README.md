@@ -1,8 +1,9 @@
 # Moni
 
-> Open-source monitoring for Linux hosts and their Docker containers: a lean **agent** measures each host, a
-> **manager** collects, stores history, raises alerts and offers a web interface. Everything runs as hardened
-> containers with Docker Compose.
+> Open-source monitoring for Linux and Windows hosts, their Docker containers, services and websites: a lean
+> **agent** measures each host, a **manager** collects, checks services, stores history, raises alerts and offers a
+> web interface. Manager and Linux agents run as hardened containers with Docker Compose, the Windows agent as a
+> native service.
 
 [![CI](https://github.com/anonym-rgath/MONI/actions/workflows/ci.yml/badge.svg)](https://github.com/anonym-rgath/MONI/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
@@ -36,16 +37,18 @@
   itself, without an open port ([Installation](docs/installation.md#agent-connects-to-the-manager)).
 - Docker is only reached through a **socket proxy with a tight read-only allowlist**, never through the socket itself. The
   containers run `read_only`, without capabilities and without new privileges.
-- Images for amd64 and arm64 on GHCR, signed (cosign) and with an SBOM.
+- Images for amd64 and arm64 on GHCR, signed (cosign) and with an SBOM; the Windows agent as a zip with its SHA-256
+  on the GitHub release.
 
 ```
  Browser ──HTTPS──▶ ┌───────────────┐   mTLS, poll every 15 s   ┌──────────────┐
                     │    Manager    │ ────────────────────────▶ │ Agent host A │
  Prometheus ──────▶ │ UI, SQLite,   │                           └──────────────┘
- (token)            │ alerts        │   mTLS                    ┌──────────────┐
-                    │               │ ────────────────────────▶ │ Agent host B │
-                    └──────┬────────┘                           └──────────────┘
-                           └─▶ Webhook / email / push
+ (token)            │ alerts,       │   push token, HTTPS       ┌──────────────┐
+                    │ checks        │ ◀──────────────────────── │ Agent host B │
+                    └──┬─────────┬──┘   (agent behind NAT)      └──────────────┘
+                       │         └─▶ HTTP / TCP / ping / DNS checks
+                       └─▶ Webhook / email / push services
 ```
 
 The manager measures its own host directly; no agent is needed there.
@@ -90,17 +93,17 @@ Details: [Installation](docs/installation.md) and [Pairing](docs/pairing.md).
 
 | Topic | Page |
 |---|---|
-| Requirements, variables, signature check, socket proxy | [Installation](docs/installation.md) |
+| Requirements, variables, signature check, socket proxy, push agents, watched services, logs | [Installation](docs/installation.md) |
 | Connecting agent and manager, certificates, token mode | [Pairing](docs/pairing.md) |
 | Agent on Windows Server and Windows 10/11 as a service | [Windows agent](docs/windows.md) |
 | Reverse proxy, Traefik, Cloudflare Tunnel, OIDC | [Proxy](docs/proxy.md) |
 | Tokens, error format, metrics, OpenAPI | [API](docs/api.md) |
 | Prometheus and an example Grafana dashboard | [Grafana](docs/grafana.md) |
 | Rules, channels, acknowledging, maintenance windows, tags | [Alerts](docs/alerts.md) |
-| HTTP, TCP, ping and DNS checks from the manager | [Service checks](docs/checks.md) |
+| HTTP, TCP, ping and DNS checks from the manager, script checks on the host | [Service checks](docs/checks.md) |
 | Backup and restore | [Backup](docs/backup.md) |
 | From 1.x, within 2.x and to 3.0 | [Upgrade](docs/upgrade.md) |
-| Scripts, logs, admin reset, configuration as a file | [Operations](docs/operations.md) |
+| Scripts, logs, admin reset, reports, status page, configuration as a file, audit log | [Operations](docs/operations.md) |
 | Release process for maintainers | [Release](docs/release.md) |
 | Changes per version | [CHANGELOG](CHANGELOG.md) |
 

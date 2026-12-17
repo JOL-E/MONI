@@ -100,7 +100,7 @@ show, set a title and switch on **Publish the status page without sign-in**.
 
 Alert rules, service checks, maintenance windows, alert channels, the reminder interval and the tags and dependencies
 of servers can be kept as one JSON file, for version control or to move them to another manager. Admins use
-**Admin, Configuration** or the CLI in the manager container:
+**Administration, Configuration** or the CLI in the manager container:
 
 ```
 docker compose -f compose.manager.yaml exec -T moni-manager python -m moni.cli config export > moni-config.json

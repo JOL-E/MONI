@@ -77,3 +77,17 @@ def test_fixed_image_version_in_local_setup_fails(tmp_path, capsys):
 def test_image_version_placeholder_passes(tmp_path):
     root = _repo(tmp_path, "`ghcr.io/anonym-rgath/moni-agent:<VERSION>`\n")
     assert check_docs.main(root) == 0
+
+
+def test_unknown_variable_in_docs_fails(tmp_path, capsys):
+    root = _repo(tmp_path, "Set `MONI_GONE` in `.env`.\n")
+    assert check_docs.main(root) == 1
+    assert "README.md:1: variable MONI_GONE does not exist in the code" in capsys.readouterr().out
+
+
+def test_variable_family_and_code_variables_pass(tmp_path):
+    root = _repo(tmp_path, "`MONI_A_*` and `MONI_B`\n```\nMONI_A=1\n```\n")
+    (root / "backend/moni/agent").mkdir()
+    (root / "backend/moni/agent/x.py").write_text('env.get("MONI_C")\n', encoding="utf-8")
+    (root / "docs/other.md").write_text("MONI_C\n", encoding="utf-8")
+    assert check_docs.main(root) == 0

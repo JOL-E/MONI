@@ -179,14 +179,16 @@ mounted). Older agents send no `host.os`. `host.disks` lists per disk `device`, 
 `write_bytes`, `busy_ms` and the rates `read_bytes_per_second`, `write_bytes_per_second` and `busy_percent`;
 `host.services` (`name`, `running`) and `host.watched_processes` (`name`, `count`) are empty lists without watched
 names. `host.script_checks` lists the results of [check scripts](checks.md#script-checks) (`name`, `status` `ok`,
-`warning`, `critical` or `unknown`, `text`, `duration_seconds`, `ran_at`), `null` without a checks folder. File systems carry `inodes_total`, `inodes_used` and `inodes_usage_percent` (`null` without a limit). The
-warnings "Disk counters not readable", "Services not readable (cgroup tree missing)" and "Watched processes not
-readable" name a part the agent could not read.
+`warning`, `critical` or `unknown`, `text`, `duration_seconds`, `ran_at`), `null` without a checks folder. File systems
+carry `inodes_total`, `inodes_used` and `inodes_usage_percent` (`null` without a limit). The warnings "Disk counters not
+readable", "Services not readable (cgroup tree missing)" and "Watched processes not readable" name a part the agent
+could not read.
 
 Alert rules can also use metrics the manager computes itself and does not export: `moni_server_up`,
-`moni_filesystem_days_until_full`, `moni_cert_days_left` and `moni_alert_delivery_failures`
-(see [Alerts](alerts.md#metrics-computed-by-the-manager)). Rules carry the field `notify_missing`, and alert events
-have the value `missing` besides `firing`, `resolved`, `changed` and `reminder`.
+`moni_filesystem_days_until_full`, `moni_cert_days_left`, `moni_alert_delivery_failures` and the
+[service check](checks.md#alerts) metrics `moni_check_up`, `moni_check_response_seconds` and `moni_check_cert_days_left`
+(see [Alerts](alerts.md#metrics-computed-by-the-manager)). Rules carry the field `notify_missing`, and alert events have
+the value `missing` besides `firing`, `resolved`, `changed` and `reminder`.
 
 The manager's own metrics (`/api/v1/metrics`):
 
